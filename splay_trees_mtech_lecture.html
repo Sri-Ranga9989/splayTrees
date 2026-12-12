@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Splay Trees | M.Tech Lecture Slides</title>
+<style>
+:root {
+  --ink:#182230; --muted:#64748b; --accent:#8f1537; --line:#d9e0e8;
+  --paper:#fff; --canvas:#eef1f5; --soft:#f7f8fa;
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; font-family:Inter,Segoe UI,Arial,sans-serif; color:var(--ink); background:var(--canvas); }
+.sidebar {
+  position:fixed; inset:0 auto 0 0; width:280px; overflow:auto; background:#151d2b;
+  color:#fff; padding:22px 14px; z-index:5;
+}
+.sidebar h2 { font-size:16px; margin:0 8px 6px; letter-spacing:.04em; }
+.sidebar p { color:#aeb8c7; font-size:12px; margin:0 8px 18px; }
+.sidebar a { display:flex; gap:10px; align-items:flex-start; color:#dce3ed; text-decoration:none;
+  font-size:12px; line-height:1.35; padding:7px 8px; border-radius:6px; }
+.sidebar a:hover { background:#2a3547; color:white; }
+.sidebar a span { color:#e9a6b9; font-variant-numeric:tabular-nums; min-width:22px; }
+main { margin-left:280px; padding:30px; }
+.slide {
+  position:relative; width:min(1120px,100%); min-height:790px; margin:0 auto 28px;
+  padding:68px 76px 66px; background:var(--paper); box-shadow:0 8px 30px rgba(24,34,48,.09);
+  border-radius:10px; overflow:hidden; page-break-after:always;
+}
+.slide:before { content:""; position:absolute; top:0; left:0; right:0; height:9px; background:var(--accent); }
+.slide-kicker { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+.slide-number { position:absolute; right:42px; top:34px; color:#9aa5b3; font-size:12px; font-weight:700; }
+h1 { font-size:34px; line-height:1.15; margin:18px 0 28px; color:#7f1534; font-weight:750; }
+.slide-content { font-size:17px; line-height:1.48; }
+.slide-content p { margin:10px 0; }
+.slide-content ul,.slide-content ol { padding-left:26px; margin:8px 0 14px; }
+.slide-content li { margin:5px 0; }
+.slide-content table { border-collapse:collapse; width:100%; margin:16px 0; font-size:14px; }
+.slide-content th { background:#f0e8eb; color:#501226; text-align:left; }
+.slide-content td,.slide-content th { border:1px solid var(--line); padding:9px 10px; vertical-align:top; }
+.slide-content pre { white-space:pre-wrap; background:#f5f6f8; border-left:4px solid var(--accent); padding:14px 18px; border-radius:5px; font-size:15px; line-height:1.35; }
+.slide-content code { background:#f0f2f5; padding:2px 5px; border-radius:4px; }
+.formula { background:#f8f1f3; border:1px solid #ead6dd; padding:11px 15px; border-radius:6px; font-size:20px; font-weight:650; text-align:center; }
+.slide-figure {
+  margin: 18px auto;
+  padding: 16px 20px 12px;
+  background: #fafbfd;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(24,34,48,.05);
+  text-align: center;
+  break-inside: avoid;
+}
+.slide-figure img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background: #fff;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #edf0f3;
+}
+.slide-figure.tall img { max-height: 490px; }
+.slide-figure.compact img { max-height: 320px; }
+.slide-figure figcaption {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #edf0f3;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+  font-weight: 500;
+}
+.slide-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 24px;
+  align-items: center;
+  margin: 12px 0;
+}
+.slide-split.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slide-split .slide-figure { margin: 0; }
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+  margin: 10px 0;
+}
+.col-card {
+  background: #f9fafc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.col-card pre { margin: 8px 0; }
+.slide-footer { position:absolute; bottom:22px; left:76px; right:76px; border-top:1px solid #edf0f3; padding-top:10px; color:#9aa5b3; font-size:11px; }
+a { color:#8f1537; }
+@media (max-width:900px) {
+  .sidebar { position:relative; width:100%; max-height:260px; }
+  main { margin-left:0; padding:12px; }
+  .slide { min-height:0; padding:48px 24px 60px; }
+  h1 { font-size:27px; }
+  .slide-content { font-size:15px; }
+  .slide-footer { left:24px; right:24px; }
+  .slide-split, .two-col { grid-template-columns:1fr; }
+  .slide-figure img, .slide-figure.tall img { max-height:320px; }
+}
+@media print {
+  body { background:white; }
+  .sidebar { display:none; }
+  main { margin:0; padding:0; }
+  .slide { width:100%; min-height:100vh; margin:0; border-radius:0; box-shadow:none; }
+  .slide-figure { box-shadow:none; break-inside:avoid; }
+  .slide-figure img { max-height:300px; }
+  .slide-figure.tall img { max-height:420px; }
+}
+</style>
+</head>
+<body>
+<nav class="sidebar">
+<h2>SPLAY TREES</h2>
+<p>CSCI 104 · M.Tech lecture · 47 slides</p>
+<a href="#slide-1"><span>01</span>SPLAY TREES</a>
+<a href="#slide-2"><span>02</span>Learning objectives</a>
+<a href="#slide-3"><span>03</span>What is a binary search tree?</a>
+<a href="#slide-4"><span>04</span>The problem with ordinary BSTs</a>
+<a href="#slide-5"><span>05</span>How do balanced trees solve this?</a>
+<a href="#slide-6"><span>06</span>Introduction to Splay Trees</a>
+<a href="#slide-7"><span>07</span>What makes splay trees different?</a>
+<a href="#slide-8"><span>08</span>Principle of Locality</a>
+<a href="#slide-9"><span>09</span>Understanding the word Amortized</a>
+<a href="#slide-10"><span>10</span>What is Splaying?</a>
+<a href="#slide-11"><span>11</span>Case 1: Zig Rotation</a>
+<a href="#slide-12"><span>12</span>Case 2: Zig-Zig Rotation</a>
+<a href="#slide-13"><span>13</span>Case 3: Zig-Zag Rotation</a>
+<a href="#slide-14"><span>14</span>Comparing all three cases</a>
+<a href="#slide-15"><span>15</span>Worked example: Find(1)</a>
+<a href="#slide-16"><span>16</span>Worked example: Find(3)</a>
+<a href="#slide-17"><span>17</span>Search Operation: Find(x)</a>
+<a href="#slide-18"><span>18</span>Insertion Operation: Insert(x)</a>
+<a href="#slide-19"><span>19</span>Deletion Operation: Remove(x)</a>
+<a href="#slide-20"><span>20</span>FindMin and FindMax</a>
+<a href="#slide-21"><span>21</span>Top-Down Splaying</a>
+<a href="#slide-22"><span>22</span>Bottom-Up vs Top-Down Splaying</a>
+<a href="#slide-23"><span>23</span>Split Operation</a>
+<a href="#slide-24"><span>24</span>Join Operation</a>
+<a href="#slide-25"><span>25</span>Why do we need Amortized Analysis?</a>
+<a href="#slide-26"><span>26</span>Three Methods of Amortized Analysis</a>
+<a href="#slide-27"><span>27</span>Understanding the Potential Function</a>
+<a href="#slide-28"><span>28</span>Actual Cost and Amortized Cost</a>
+<a href="#slide-29"><span>29</span>The Access Lemma</a>
+<a href="#slide-30"><span>30</span>Proof of the Access Lemma: Zig-Zig and Zig-Zag</a>
+<a href="#slide-31"><span>31</span>Completing the Access Lemma Proof</a>
+<a href="#slide-32"><span>32</span>Proving the Overall O(m log n) Bound</a>
+<a href="#slide-33"><span>33</span>Static Optimality Theorem</a>
+<a href="#slide-34"><span>34</span>Working Set Theorem</a>
+<a href="#slide-35"><span>35</span>Sequential Access Theorem</a>
+<a href="#slide-36"><span>36</span>Dynamic Optimality Conjecture</a>
+<a href="#slide-37"><span>37</span>Other Important Properties</a>
+<a href="#slide-38"><span>38</span>Memory Overhead of Splay Trees</a>
+<a href="#slide-39"><span>39</span>Why Can Find() Modify the Tree?</a>
+<a href="#slide-40"><span>40</span>Thread Safety and Concurrency</a>
+<a href="#slide-41"><span>41</span>Semi-Splaying</a>
+<a href="#slide-42"><span>42</span>Link-Cut Trees</a>
+<a href="#slide-43"><span>43</span>Splay Trees vs AVL Trees vs Red-Black Trees</a>
+<a href="#slide-44"><span>44</span>When Should We Choose Each Tree?</a>
+<a href="#slide-45"><span>45</span>Practical Activity: Experiment with a Splay Tree</a>
+<a href="#slide-46"><span>46</span>Final Summary</a>
+<a href="#slide-47"><span>47</span>References and Further Reading</a>
+</nav>
+<main>
+<section class="slide" id="slide-1"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">01 / 47</div><h1>SPLAY TREES</h1><div class="slide-content">
+<p><strong>Self-Adjusting Binary Search Trees</strong></p>
+<p>CSCI 104 | Advanced Data Structures | M.Tech</p>
+<p>Puram Sri Ranga | Department of Cyber Security | Osmania University</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-2"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">02 / 47</div><h1>Learning objectives</h1><div class="slide-content">
+<p>By the end of this lecture, students should be able to:</p>
+<ol>
+<li>Explain the architecture and properties of a splay tree.</li>
+<li>Perform Zig, Zig-Zig and Zig-Zag rotations.</li>
+<li>Implement search, insertion, deletion, split and join.</li>
+<li>Distinguish worst-case, average-case and amortized complexity.</li>
+<li>Prove the amortized O(log n) bound using a potential function.</li>
+<li>Explain the static optimality, working set and sequential access theorems.</li>
+<li>Evaluate concurrency, memory overhead and practical limitations.</li>
+<li>Compare splay trees with AVL and Red-Black trees.</li>
+</ol>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-3"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">03 / 47</div><h1>What is a binary search tree?</h1><div class="slide-content">
+<p><strong>Definition:</strong> A Binary Search Tree (BST) is a binary tree in which each node follows an ordering property:</p>
+<p>For every node x:</p>
+<ul><li>Every key in its left subtree is smaller than x.</li><li>Every key in its right subtree is greater than x.</li><li>Both subtrees must independently satisfy the BST property.</li></ul>
+<p><strong>Why do we need this?</strong></p>
+<p>Instead of examining every element, we eliminate part of the search space at every comparison.</p>
+<p>Example: Consider the elements: <code>50, 30, 70, 20, 40, 60, 80</code></p>
+<figure class="slide-figure compact"><img src="assests/images/Include%20image%20here%20Binary%20search%20tree%20with%2050%20as%20root%2030%20and%2070%20as%20children%2020,%2040,%2060%20and%2080%20as%20leaves..png" alt="Binary search tree with 50 as root, 30 and 70 as children, and 20, 40, 60, and 80 as leaves"><figcaption>Binary search tree with root 50, children 30 and 70, and leaves 20, 40, 60, and 80.</figcaption></figure>
+<p>Searching for 60:</p><ol><li>Compare 60 with 50.</li><li>Move right because 60 is greater.</li><li>Compare 60 with 70.</li><li>Move left.</li><li>Find 60.</li></ol>
+<table><tr><th>Operation</th><th>Balanced BST</th><th>Skewed BST</th></tr><tr><td>Search</td><td>O(log n)</td><td>O(n)</td></tr><tr><td>Insertion</td><td>O(log n)</td><td>O(n)</td></tr><tr><td>Deletion</td><td>O(log n)</td><td>O(n)</td></tr></table>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-4"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">04 / 47</div><h1>The problem with ordinary BSTs</h1><div class="slide-content">
+<div class="slide-split">
+<div>
+<p>Consider inserting the following elements in this order:</p><p><code>10, 20, 30, 40, 50, 60</code></p>
+<p>The resulting BST degrades into a right-skewed chain that behaves almost like a linked list.</p><p>Searching for 60 requires visiting every node.</p>
+<p>The height becomes: <strong>h = n − 1</strong></p><p>Therefore: <strong>T_search = O(n)</strong></p>
+<p><strong>Why does this happen?</strong></p><p>A normal BST does not automatically reorganize itself after insertion or search. The performance depends heavily on the insertion order.</p>
+</div>
+<figure class="slide-figure tall"><img src="assests/images/Include%20image%20here%20A%20right-skewed%20BST%20containing,%2010%20,%2020%20,%2030%20,40%20,50%20,60.png" alt="Right-skewed binary search tree containing 10, 20, 30, 40, 50, and 60"><figcaption>Right-skewed BST formed by inserting 10, 20, 30, 40, 50, and 60 in sorted order.</figcaption></figure>
+</div>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-5"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">05 / 47</div><h1>How do balanced trees solve this?</h1><div class="slide-content">
+<p>Balanced search trees maintain structural constraints to prevent the tree from becoming excessively deep.</p>
+<p>Two popular examples:</p><ul><li>AVL Trees: Maintain strict height balance.</li><li>Red-Black Trees: Maintain balance through color properties.</li></ul>
+<table><tr><th>Property</th><th>AVL</th><th>Red-Black</th></tr><tr><td>Balancing mechanism</td><td>Height balance</td><td>Color constraints</td></tr><tr><td>Search</td><td>O(log n) worst case</td><td>O(log n) worst case</td></tr><tr><td>Insertion</td><td>O(log n)</td><td>O(log n)</td></tr><tr><td>Deletion</td><td>O(log n)</td><td>O(log n)</td></tr><tr><td>Extra node metadata</td><td>Balance/height information</td><td>Color bit</td></tr></table>
+<p><strong>But there is another question.</strong></p><p>What if we do not want to maintain explicit balance information?</p><p>What if the elements we access frequently could automatically move closer to the root?</p><p>This is the motivation behind splay trees.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-6"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">06 / 47</div><h1>Introduction to Splay Trees</h1><div class="slide-content">
+<p><strong>Definition:</strong> A Splay Tree is a self-adjusting Binary Search Tree in which an accessed node is moved to the root through a sequence of tree rotations called <em>splaying</em>.</p>
+<p>Proposed by Daniel Sleator and Robert Tarjan in 1985.</p>
+<p>Unlike AVL and Red-Black trees, splay trees do not maintain an explicit height or balance condition.</p>
+<p>Instead, they reorganize themselves whenever an operation accesses a node.</p>
+<p><strong>The central idea:</strong> Whenever we access a node, move it to the root.</p>
+<figure class="slide-figure"><img src="assests/images/Before-and-after%20splay%20tree%20showing%20the%20accessed%20node%20moving%20to%20the%20root..png" alt="Illustration of splaying operation moving accessed node k2 to the root"><figcaption>Splaying moves accessed node k₂ to the root through Zig-Zag and Zig-Zig rotations.</figcaption></figure>
+<p><strong>Why is this useful?</strong></p><p>If an element is accessed repeatedly, it will remain close to the root and subsequent accesses can become cheaper.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-7"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">07 / 47</div><h1>What makes splay trees different?</h1><div class="slide-content">
+<p>Consider a tree containing 100 elements.</p><p>Suppose we repeatedly access the key 75.</p>
+<p>In an ordinary BST, the tree remains unchanged after searching.</p><p>In a splay tree, the accessed node is moved to the root.</p>
+<table><tr><th>Feature</th><th>Ordinary BST</th><th>Splay Tree</th></tr><tr><td>Search changes the tree?</td><td>No</td><td>Yes</td></tr><tr><td>Explicit balance condition</td><td>No</td><td>No</td></tr><tr><td>Frequently accessed keys move upward</td><td>No</td><td>Yes</td></tr><tr><td>Worst-case single search</td><td>O(n)</td><td>O(n)</td></tr><tr><td>Amortized operation cost</td><td>Not guaranteed</td><td>O(log n)</td></tr></table>
+<p><strong>Important observation:</strong> A splay tree is not guaranteed to be balanced after every operation. Its efficiency comes from restructuring over a sequence of operations.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-8"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">08 / 47</div><h1>Principle of Locality</h1><div class="slide-content">
+<p><strong>Definition:</strong> The Principle of Locality states that programs tend to access the same or nearby data repeatedly within a period of time.</p>
+<p>There are two major forms.</p>
+<p><strong>1. Temporal locality</strong></p><p>Recently accessed data is likely to be accessed again soon.</p><p>Example: A student repeatedly accesses the same lecture notes while preparing for an examination.</p>
+<p><strong>2. Spatial locality</strong></p><p>Data near recently accessed data is likely to be accessed soon.</p><p>Example: When reading an array sequentially, accessing one element often means the next element will be accessed shortly.</p>
+<figure class="slide-figure compact"><img src="assests/images/Computer-science%20illustration%20comparing%20temporal%20locality%20and%20spatial%20locality%20in%20memory%20access..png" alt="Illustration comparing spatial locality and temporal locality in memory access"><figcaption>Spatial locality (sequential address accesses) vs. temporal locality (repeated accesses).</figcaption></figure>
+<p><strong>Why are splay trees useful here?</strong></p><p>They particularly exploit temporal locality by moving recently accessed keys to the root.</p><p>They also exhibit a stronger locality property called the dynamic finger property, which relates access cost to the distance between consecutive keys.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-9"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">09 / 47</div><h1>Understanding the word Amortized</h1><div class="slide-content">
+<p>Before studying rotations, we need to understand the most important performance guarantee of splay trees.</p>
+<p><strong>Definition:</strong> Amortized analysis calculates the total cost of a sequence of operations and distributes that cost across the sequence.</p>
+<p>It does not assume that every operation has the same execution time.</p>
+<p>Suppose five operations have these costs:</p>
+<table><tr><th>Operation</th><th>Actual cost</th></tr><tr><td>1</td><td>1</td></tr><tr><td>2</td><td>2</td></tr><tr><td>3</td><td>10</td></tr><tr><td>4</td><td>1</td></tr><tr><td>5</td><td>1</td></tr><tr><th>Total</th><th>15</th></tr></table>
+<p>Average actual cost: <strong>15 / 5 = 3</strong></p>
+<p>An expensive operation is compensated for by cheaper operations elsewhere in the sequence.</p>
+<p><strong>Important distinction:</strong></p><ul><li>Worst-case analysis asks: How expensive can this one operation become?</li><li>Amortized analysis asks: How expensive can the entire sequence become per operation?</li></ul>
+<p>For splay trees:</p><p><strong>Single operation: O(n)</strong></p><p><strong>Amortized operation: O(log n)</strong></p><p>The latter is the central theoretical guarantee established by Sleator and Tarjan.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-10"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">10 / 47</div><h1>What is Splaying?</h1><div class="slide-content">
+<div class="slide-split">
+<div>
+<p><strong>Definition:</strong> Splaying is the process of repeatedly rotating a selected node upward until it becomes the root of the tree.</p>
+<p>The selected node is called X. Its parent is P, and its grandparent is G.</p>
+<p>There are three cases:</p><ol><li>Zig</li><li>Zig-Zig</li><li>Zig-Zag</li></ol>
+<p>Which case we apply depends on the relative positions of X, P, and G.</p>
+</div>
+<figure class="slide-figure tall"><img src="assests/images/One%20educational%20diagram%20showing%20the%20three%20splay%20cases,%20labelled%20X,%20P%20and%20G.png" alt="Diagram showing the three splay cases: Zig, Zig-Zig, and Zig-Zag"><figcaption>The three splay rotation cases: Zig, Zig-Zig, and Zig-Zag.</figcaption></figure>
+</div>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-11"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">11 / 47</div><h1>Case 1: Zig Rotation</h1><div class="slide-content">
+<p><strong>Definition:</strong> Zig is a single rotation performed when the accessed node X is the direct child of the root.</p>
+<p>There is no grandparent.</p><p>Two possibilities:</p><ul><li>If X is the left child, perform a right rotation.</li><li>If X is the right child, perform a left rotation.</li></ul>
+<div class="two-col">
+<div class="col-card">
+<p><strong>Example, before:</strong></p><pre>       50
+      /
+     30
+    /
+   20</pre>
+</div>
+<div class="col-card">
+<p><strong>After a right rotation:</strong></p><pre>       30
+      /  \
+     20   50</pre>
+</div>
+</div>
+<p><strong>Why do we need it?</strong></p><p>It moves the accessed node one level closer to the root.</p><p>Zig is also used as the final step when the node has only its parent remaining above it.</p>
+<figure class="slide-figure compact"><img src="assests/images/Single%20Zig%20rotation,%20showing%20the%20before-and-after%20trees%20for%20a%20left%20child%20and%20a%20right%20child.png" alt="Case 1 Zig single rotation diagram"><figcaption>Case 1 (Zig): Single rotation moving child node Y toward the root.</figcaption></figure>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-12"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">12 / 47</div><h1>Case 2: Zig-Zig Rotation</h1><div class="slide-content">
+<p><strong>Definition:</strong> Zig-Zig occurs when the accessed node and its parent are both on the same side of the grandparent.</p>
+<div class="two-col">
+<div class="col-card">
+<p><strong>Left-Left case</strong></p><pre>          G
+         /
+        P
+       /
+      X</pre>
+<p>Perform: 1. Right rotation at G. 2. Right rotation at P.</p>
+<p>Result:</p><pre>       X
+        \
+         P
+          \
+           G</pre>
+</div>
+<div class="col-card">
+<p><strong>Right-Right case</strong></p><pre>    G
+     \
+      P
+       \
+        X</pre>
+<p>Perform: 1. Left rotation at G. 2. Left rotation at P.</p>
+<p>Result:</p><pre>       X
+      /
+     P
+    /
+   G</pre>
+</div>
+</div>
+<p><strong>Why do we need two rotations in the same direction?</strong></p><p>A single rotation would only move X one level upward. Two coordinated rotations move X above both its parent and grandparent, producing a more effective restructuring.</p>
+<figure class="slide-figure compact"><img src="assests/images/Zig-Zig%20left-left%20and%20right-right%20double%20rotations.png" alt="Zig-Zig and Zag-Zag same-direction double rotation diagram"><figcaption>Case 2 (Zig-Zig / Zag-Zag): Double rotation in the same direction involving node, parent, and grandparent.</figcaption></figure>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-13"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">13 / 47</div><h1>Case 3: Zig-Zag Rotation</h1><div class="slide-content">
+<p><strong>Definition:</strong> Zig-Zag occurs when the accessed node and its parent are on opposite sides of the grandparent.</p>
+<div class="two-col">
+<div class="col-card">
+<p><strong>Left-Right case</strong></p><pre>       G
+      /
+     P
+      \
+       X</pre>
+<p>Perform: 1. Left rotation at P. 2. Right rotation at G.</p>
+</div>
+<div class="col-card">
+<p><strong>Right-Left case</strong></p><pre>    G
+     \
+      P
+     /
+    X</pre>
+<p>Perform: 1. Right rotation at P. 2. Left rotation at G.</p>
+</div>
+</div>
+<p>Result in both cases:</p><pre>       X
+      / \
+     P   G</pre>
+<p><strong>Why does this work?</strong></p><p>The first rotation places X above its parent. The second places X above its grandparent.</p>
+<figure class="slide-figure compact"><img src="assests/images/Zig-Zag%20left-right%20and%20right-left%20double%20rotations,%20with%20before-and-after%20trees.png" alt="Zig-Zag double rotation before and after diagram"><figcaption>Case 3 (Zig-Zag): Double rotation in opposite directions lifting S above parent P and grandparent G.</figcaption></figure>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-14"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">14 / 47</div><h1>Comparing all three cases</h1><div class="slide-content">
+<table><tr><th>Case</th><th>Node relationship</th><th>Rotations</th></tr><tr><td>Zig</td><td>X is direct child of root</td><td>One rotation</td></tr><tr><td>Zig-Zig</td><td>X and P on same side of G</td><td>Two rotations, same direction</td></tr><tr><td>Zig-Zag</td><td>X and P on opposite sides of G</td><td>Two rotations, opposite directions</td></tr></table>
+<p><strong>Remember:</strong></p><ul><li>Zig: One rotation.</li><li>Zig-Zig: Same direction.</li><li>Zig-Zag: Opposite directions.</li></ul>
+<p>Every case preserves the BST ordering property.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-15"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">15 / 47</div><h1>Worked example: Find(1)</h1><div class="slide-content">
+<div class="slide-split">
+<div>
+<p>Consider the following BST:</p><pre>             6
+            / \
+           5   7
+          /
+         4
+        /
+       3
+      /
+     2
+    /
+   1</pre>
+</div>
+<div>
+<p>We want to execute: <code>Find(1)</code></p>
+<p><strong>Step 1:</strong> Search for 1 using ordinary BST comparisons.</p><p><strong>Step 2:</strong> Identify the rotation cases.</p><p>The first two levels involve Zig-Zig operations.</p><p><strong>Step 3:</strong> Continue applying the appropriate rotations until 1 becomes the root.</p>
+<p><strong>Observation:</strong> The accessed element becomes the root, but the resulting tree is not necessarily perfectly balanced.</p>
+</div>
+</div>
+<div class="slide-split even">
+<div>
+<p><strong>Expected result:</strong></p><pre>          1
+           \
+            6
+           / \
+          4   7
+         / \
+        2   5
+         \
+          3</pre>
+</div>
+<figure class="slide-figure compact"><img src="assests/images/Find(1),%20showing%20the%20initial%20tree,%20Zig-Zig%20steps%20and%20final%20tree..png" alt="Final splay tree diagram after executing Find(1)"><figcaption>Final splay tree configuration after executing Find(1).</figcaption></figure>
+</div>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-16"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">16 / 47</div><h1>Worked example: Find(3)</h1><div class="slide-content">
+<div class="slide-split">
+<div>
+<p>Use the resulting tree from the previous example.</p><pre>          1
+           \
+            6
+           / \
+          4   7
+         / \
+        2   5
+         \
+          3</pre>
+</div>
+<div>
+<p>Execute: <code>Find(3)</code></p>
+<p><strong>Step 1:</strong> Search for 3.</p><p><strong>Step 2:</strong> Identify the relationship between 3, its parent and grandparent.</p><p><strong>Step 3:</strong> Apply Zig-Zag rotations where required.</p>
+<p><strong>Observation:</strong> The tree changes according to the access sequence. Accessing different elements produces different tree structures.</p>
+</div>
+</div>
+<div class="slide-split even">
+<div>
+<p><strong>Expected result:</strong></p><pre>          3
+         / \
+        1   6
+         \ / \
+          2 4  7
+               /
+              5</pre>
+</div>
+<figure class="slide-figure compact"><img src="assests/images/Find(3),%20showing%20the%20Zig-Zag%20rotations%20and%20resulting%20tree.png" alt="Final splay tree diagram after executing Find(3)"><figcaption>Final splay tree configuration after executing Find(3).</figcaption></figure>
+</div>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-17"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">17 / 47</div><h1>Search Operation: Find(x)</h1><div class="slide-content">
+<p><strong>Definition:</strong> Find(x) searches for key x and splays the accessed node to the root.</p>
+<p>Algorithm:</p><ol><li>Start at the root.</li><li>Compare the target with the current node.</li><li>Move left or right according to the BST property.</li><li>If the key is found, splay that node.</li><li>If the key is not found, splay the last node visited.</li><li>Return the search result.</li></ol>
+<p><strong>Why splay even when the key is absent?</strong></p><p>The unsuccessful search still identifies the boundary where the key would belong.</p><p>Moving the last accessed node to the root helps reorganize the search path and provides the amortized guarantee.</p>
+<p><strong>Complexity:</strong> O(n) worst case, O(log n) amortized.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-18"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">18 / 47</div><h1>Insertion Operation: Insert(x)</h1><div class="slide-content">
+<p><strong>Definition:</strong> Insert(x) adds a new key while preserving the BST property and then moves the inserted node to the root.</p>
+<p>Steps:</p><ol><li>Search for the correct insertion position.</li><li>Insert the new node as in an ordinary BST.</li><li>Splay the inserted node.</li><li>Make it the root.</li></ol>
+<p>Example: Insert 11.</p>
+<pre>       20
+      /  \
+     12   30
+    /
+   5
+  / \
+ 3   10
+      \
+       11</pre>
+<p>After splaying 11:</p>
+<pre>        11
+       /  \
+      10   12
+     /       \
+    5         20
+   / \          \
+  3   8          30</pre>
+<p>The example illustrates the final structural objective. Use the visualizer for the exact intermediate rotation sequence.</p>
+<p><strong>Complexity:</strong> O(n) worst case, O(log n) amortized.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-19"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">19 / 47</div><h1>Deletion Operation: Remove(x)</h1><div class="slide-content">
+<p><strong>Definition:</strong> Deletion removes the requested key while maintaining the BST property.</p>
+<p>A clean implementation uses three steps:</p><ol><li>Find and splay x to the root.</li><li>Separate its left and right subtrees.</li><li>Join the two remaining subtrees.</li></ol>
+<p>Suppose:</p><pre>          30
+         /  \
+        20   40
+       /       \
+      10        50</pre>
+<p>Delete 30.</p><p>After removing the root, we have:</p><pre>      20          40
+     /              \
+    10               50</pre>
+<p>Join the two trees:</p><ul><li>Select the maximum element in the left tree.</li><li>Splay it to the left tree's root.</li><li>Attach the right tree as its right child.</li></ul>
+<p>Result:</p><pre>        20
+       /  \
+      10   40
+             \
+              50</pre>
+<p><strong>Complexity:</strong> O(n) worst case, O(log n) amortized.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-20"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">20 / 47</div><h1>FindMin and FindMax</h1><div class="slide-content">
+<p><strong>FindMin():</strong></p><ol><li>Start at the root.</li><li>Follow left pointers until reaching the leftmost node.</li><li>Splay that node.</li><li>Return its key.</li></ol>
+<p><strong>FindMax():</strong></p><ol><li>Start at the root.</li><li>Follow right pointers until reaching the rightmost node.</li><li>Splay that node.</li><li>Return its key.</li></ol>
+<p><strong>Why splay the minimum or maximum?</strong></p><p>Future operations involving boundary elements can become faster.</p>
+<p><strong>DeleteMin and DeleteMax:</strong></p><p>Perform the corresponding search, splay the selected node to the root, and remove it.</p>
+<p><strong>Complexity:</strong> O(n) worst case, O(log n) amortized.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-21"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">21 / 47</div><h1>Top-Down Splaying</h1><div class="slide-content">
+<p>So far, we have discussed bottom-up splaying.</p>
+<p><strong>Bottom-up approach:</strong></p><ol><li>Search down the tree.</li><li>Locate the target.</li><li>Move back upward using rotations.</li><li>Make the target the root.</li></ol>
+<p><strong>Top-down approach:</strong></p><p>We perform restructuring while searching downward.</p>
+<p>The tree is divided into three conceptual parts:</p><ul><li>Left tree: Nodes smaller than the target.</li><li>Right tree: Nodes greater than the target.</li><li>Remaining tree: The subtree currently being searched.</li></ul>
+<p>As the search progresses, nodes are linked into the appropriate temporary trees.</p><p>Once the target or the last accessible node is reached, the temporary trees are reassembled.</p>
+<figure class="slide-figure compact"><img src="assests/images/Top-down%20splaying,%20showing%20left%20tree,%20right%20tree%20and%20final%20assembly..png" alt="Top-down splaying diagram showing L and R trees while descending toward target b"><figcaption>Top-down splaying partitions smaller nodes into L and larger nodes into R while descending toward target b.</figcaption></figure>
+<p><strong>Why use top-down splaying?</strong></p><p>It avoids the need to maintain an explicit path back to the root.</p><p>It is particularly useful in iterative implementations.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-22"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">22 / 47</div><h1>Bottom-Up vs Top-Down Splaying</h1><div class="slide-content">
+<table><tr><th>Feature</th><th>Bottom-Up</th><th>Top-Down</th></tr><tr><td>Search</td><td>First search down</td><td>Search and restructure together</td></tr><tr><td>Rotations</td><td>On the way back up</td><td>During descent</td></tr><tr><td>Parent pointers</td><td>Convenient, often used</td><td>Not required</td></tr><tr><td>Temporary trees</td><td>Not necessary</td><td>Used</td></tr><tr><td>Main advantage</td><td>Conceptually straightforward</td><td>Convenient iterative implementation</td></tr></table>
+<p>Both approaches implement the same general self-adjusting strategy and achieve logarithmic amortized bounds.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-23"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">23 / 47</div><h1>Split Operation</h1><div class="slide-content">
+<p><strong>Definition:</strong> Split divides one splay tree into two trees based on a given key k.</p>
+<p>The resulting trees contain:</p><p><strong>T_L = {x | x &lt; k}</strong></p><p><strong>T_R = {x | x &gt; k}</strong></p>
+<p>If k exists in the original tree, it can either be returned separately or discarded, depending on the API.</p>
+<p><strong>How does it work?</strong></p><ol><li>Search for k and splay the found node to the root.</li><li>If k exists, detach its left and right subtrees.</li><li>If k does not exist, splay the last visited node and detach the appropriate subtree.</li><li>Return the resulting trees.</li></ol>
+<p>Example:</p><pre>Original:
+          40
+        /    \
+       20     60
+      / \    / \
+     10 30  50 70</pre>
+<p>Split at 40:</p><pre>Left Tree       Right Tree
+
+   20              60
+  /  \            /  \
+ 10  30          50  70</pre>
+<p><strong>Why is split useful?</strong></p><p>It allows us to divide a search structure into independent ranges without traversing every element.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-24"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">24 / 47</div><h1>Join Operation</h1><div class="slide-content">
+<p><strong>Definition:</strong> Join combines two splay trees into one, provided every key in the first tree is smaller than every key in the second tree.</p>
+<p>Condition: <strong>max(T_L) &lt; min(T_R)</strong></p>
+<p><strong>How does it work?</strong></p><ol><li>Find the maximum element in the left tree.</li><li>Splay that maximum to the root.</li><li>Its right child will be empty.</li><li>Attach the right tree as its right child.</li></ol>
+<p>Example:</p><pre>Left Tree       Right Tree
+
+   20              60
+  /  \            /  \
+ 10  30          50  70</pre>
+<p>After joining:</p><pre>          30
+         /  \
+        20   60
+       /    /  \
+      10   50  70</pre>
+<p><strong>Why is join useful?</strong></p><p>It provides an efficient way to combine ordered data structures, particularly after deletion or range-based operations.</p>
+<p><strong>Complexity:</strong> O(log n) amortized, O(n) worst case.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-25"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">25 / 47</div><h1>Why do we need Amortized Analysis?</h1><div class="slide-content">
+<p>Recall: A single splay operation may traverse a chain containing all n nodes.</p>
+<p>Therefore: <strong>T_single = O(n)</strong></p>
+<p>But this does not tell us how expensive a sequence of operations will be.</p>
+<p>Suppose an expensive search restructures the tree, making future searches cheaper.</p>
+<p>The cost of the first operation cannot be understood independently of the structural changes it creates.</p>
+<p>We therefore analyze the total cost:</p><p><strong>T_total = Σ c_i</strong></p>
+<p>Our objective is to establish:</p><p><strong>T_total = O(m log n)</strong></p>
+<p>This is the balance theorem for a sequence of operations on an n-node splay tree, with the usual initial-potential allowance.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-26"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">26 / 47</div><h1>Three Methods of Amortized Analysis</h1><div class="slide-content">
+<p>There are three standard approaches.</p>
+<table><tr><th>Method</th><th>Main idea</th></tr><tr><td>Aggregate method</td><td>Bound the total cost of all operations directly</td></tr><tr><td>Accounting method</td><td>Charge operations credits and save them for future work</td></tr><tr><td>Potential method</td><td>Track stored structural potential in the data structure</td></tr></table>
+<p><strong>Which method should we use for splay trees?</strong></p>
+<p>The classical Sleator-Tarjan proof uses the potential method.</p>
+<p>We can explain it using the accounting interpretation: expensive operations release potential that was stored by earlier structural configurations.</p>
+<p>A substitution proof is commonly associated with recurrence relations. It is not the standard direct proof of the splay-tree access lemma. We will use the mathematically appropriate potential proof, with a telescoping argument to establish the final sequence bound.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-27"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">27 / 47</div><h1>Understanding the Potential Function</h1><div class="slide-content">
+<p><strong>Definition:</strong> A potential function assigns a numerical value to the current state of a data structure.</p>
+<p>For splay trees, it measures structural potential based on the sizes of node subtrees.</p>
+<p>For every node x, define:</p><p><strong>s(x) = number of nodes in the subtree rooted at x</strong></p>
+<p>Define the rank:</p><p><strong>r(x) = log₂ s(x)</strong></p>
+<p>The potential of the entire tree is:</p><p class="formula">Φ(T) = Σ r(x)</p>
+<p><strong>Why do we need this?</strong></p><p>A tree with a long, irregular structure has a different potential from a more balanced tree.</p><p>Rotations change the subtree sizes, and therefore change the potential.</p><p>We use that change to account for the cost of restructuring.</p>
+<figure class="slide-figure compact"><img src="assests/images/A%20binary%20search%20tree%20with%20subtree-size%20annotations%20at%20each%20node..png" alt="Binary search tree annotated with subtree sizes at each node"><figcaption>Binary search tree annotated with node keys and subtree sizes used in rank and potential calculations.</figcaption></figure>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-28"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">28 / 47</div><h1>Actual Cost and Amortized Cost</h1><div class="slide-content">
+<p><strong>Definition:</strong> Actual cost is the work performed during an operation.</p>
+<p><strong>Definition:</strong> Amortized cost includes both the actual work and the change in potential.</p>
+<p>Mathematically:</p><p class="formula">ĉᵢ = cᵢ + Φᵢ − Φᵢ₋₁</p>
+<table><tr><th>Symbol</th><th>Meaning</th></tr><tr><td>cᵢ</td><td>Actual cost of operation i</td></tr><tr><td>Φᵢ</td><td>Potential after operation i</td></tr><tr><td>Φᵢ₋₁</td><td>Potential before operation i</td></tr><tr><td>ĉᵢ</td><td>Amortized cost</td></tr></table>
+<p><strong>Interpretation:</strong></p><p>If an operation increases potential, it stores some structural cost for later.</p><p>If an operation decreases potential, it releases stored potential.</p><p>Therefore, an operation may have high actual cost but low amortized cost.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-29"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">29 / 47</div><h1>The Access Lemma</h1><div class="slide-content">
+<p><strong>Central theorem</strong></p>
+<p><strong>Definition:</strong> The Access Lemma establishes an upper bound on the amortized cost of splaying a node in a splay tree.</p>
+<p>For a tree with n nodes, define:</p><p><strong>r(x) = log₂ s(x)</strong></p>
+<p>Let t be the original root and x the node being splayed.</p>
+<p>The amortized cost satisfies:</p><p class="formula">ĉ_splay(x) ≤ 3(r(t) − r(x)) + 1</p>
+<p>Since x becomes the root after splaying:</p><p><strong>s(t) = n, r(t) = log₂ n</strong></p>
+<p>And because every node has at least one element in its subtree:</p><p><strong>r(x) ≥ 0</strong></p>
+<p>Therefore:</p><p class="formula">ĉ_splay(x) ≤ 3 log₂ n + 1</p>
+<p>Thus: <strong>ĉ_splay(x) = O(log n)</strong></p>
+<p><strong>Why is this important?</strong></p><p>It proves that the amortized cost of bringing any accessed node to the root is logarithmic, regardless of the original tree shape.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-30"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">30 / 47</div><h1>Proof of the Access Lemma: Zig-Zig and Zig-Zag</h1><div class="slide-content">
+<p>Consider a double rotation involving X, P and G.</p><p>The actual rotation cost is 2.</p><p>The change in potential is determined by the ranks of the affected nodes.</p>
+<p>For a Zig-Zig step, the standard analysis gives:</p><p class="formula">ĉ_step ≤ 3(r′(X) − r(X))</p>
+<p>The same upper bound can be established for Zig-Zag.</p>
+<p>Here, r′ represents the rank after the rotation.</p>
+<p>The key observation is:</p><p>After a double rotation, X becomes the root of the subtree that was previously rooted at G.</p>
+<p>Therefore: <strong>r′(X) = r(G)</strong></p>
+<p>The subtree relationships and the logarithm inequality allow us to bound the increase in potential.</p>
+<p>For Zig-Zig, the key inequality is:</p><p class="formula">s(X) + s′(G) ≤ s′(X)</p>
+<p>Using the logarithmic inequality:</p><p class="formula">log a + log b ≤ 2 log((a + b)/2)</p>
+<p>we obtain the required rank bound.</p><p>The result is:</p><p class="formula">ĉ_step ≤ 3(r′(X) − r(X))</p>
+<p>The proof is similar for Zig-Zag, with its own subtree arrangement.</p>
+<p><strong>Teaching point:</strong> The rotations are not arbitrary. Their arrangement is what makes the potential argument work.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-31"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">31 / 47</div><h1>Completing the Access Lemma Proof</h1><div class="slide-content">
+<p>Each double rotation increases X's position toward the root.</p>
+<p>Summing the amortized costs of all double rotations:</p><p class="formula">Σ ĉ_step ≤ 3 Σ(r′ᵢ(X) − rᵢ(X))</p>
+<p>Intermediate ranks cancel.</p><p>This is called a telescoping sum.</p>
+<p>Therefore:</p><p class="formula">Σ ĉ_step ≤ 3(r_final(X) − r_initial(X))</p>
+<p>If one final Zig rotation is required, we add at most 1.</p>
+<p>Thus:</p><p class="formula">ĉ_splay(X) ≤ 3(r_root − r_initial(X)) + 1</p>
+<p>Since the final X is the root:</p><p><strong>r_root = log₂ n</strong></p>
+<p>Therefore:</p><p class="formula">ĉ_splay(X) ≤ 3 log₂ n + 1</p>
+<p>The Access Lemma is established.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-32"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">32 / 47</div><h1>Proving the Overall O(m log n) Bound</h1><div class="slide-content">
+<p>Now consider a sequence of m operations.</p>
+<p>For each operation:</p><p class="formula">ĉᵢ = cᵢ + Φᵢ − Φᵢ₋₁</p>
+<p>Summing over all operations:</p><p class="formula">Σᵢ₌₁ᵐ ĉᵢ = Σᵢ₌₁ᵐ cᵢ + Σᵢ₌₁ᵐ(Φᵢ − Φᵢ₋₁)</p>
+<p>The potential terms cancel:</p><p class="formula">Σᵢ₌₁ᵐ ĉᵢ = Σᵢ₌₁ᵐ cᵢ + Φₘ − Φ₀</p>
+<p>Therefore:</p><p class="formula">Σᵢ₌₁ᵐ cᵢ = Σᵢ₌₁ᵐ ĉᵢ + Φ₀ − Φₘ</p>
+<p>Since potential is non-negative:</p><p><strong>Φₘ ≥ 0</strong></p>
+<p>And for an n-node tree:</p><p><strong>Φ₀ ≤ n log₂ n</strong></p>
+<p>Using the Access Lemma, each operation has amortized cost O(log n).</p>
+<p>Hence:</p><p class="formula">Σᵢ₌₁ᵐ ĉᵢ = O(m log n)</p>
+<p>Combining these:</p><p class="formula">T(m,n) = O(n log n + m log n)</p>
+<p>For a fixed-size tree, or when m = Ω(n), this yields the commonly stated sequence bound:</p><p class="formula">T(m,n) = O(m log n)</p>
+<p><strong>Final conclusion:</strong> The individual operations can be linear, but their total amortized cost is logarithmic per operation.</p>
+<p><strong>Important mathematical note:</strong> Insertions and deletions change the number of nodes. Their potential changes must also be accounted for. The full standard theorem applies to the complete operation sequence, not just successful searches.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-33"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">33 / 47</div><h1>Static Optimality Theorem</h1><div class="slide-content">
+<p><strong>Definition:</strong> The Static Optimality Theorem states that a splay tree performs access sequences within a constant factor of the performance of the best static BST for the same access frequencies, up to an initial construction term.</p>
+<p>Consider a collection of keys accessed with different frequencies.</p>
+<table><tr><th>Key</th><th>Number of accesses</th></tr><tr><td>10</td><td>500</td></tr><tr><td>20</td><td>250</td></tr><tr><td>30</td><td>150</td></tr><tr><td>40</td><td>75</td></tr><tr><td>50</td><td>25</td></tr><tr><th>Total</th><th>1,000</th></tr></table>
+<p>A conventional BST does not automatically prioritize frequently accessed keys.</p><p>A splay tree moves frequently accessed keys closer to the root.</p>
+<p>The theorem gives the following bound:</p><p class="formula">O(n log n + m + Σᵢ qᵢ log(m/qᵢ))</p>
+<p>Where:</p><ul><li>n = number of keys.</li><li>m = total number of accesses.</li><li>qᵢ = number of times key i is accessed.</li></ul>
+<p><strong>Why is this useful?</strong></p><p>If a small number of keys account for most searches, the splay tree can exploit that pattern without knowing the access frequencies beforehand.</p>
+<p><strong>Important distinction:</strong> Static optimality compares performance against the best fixed BST. It does not mean the splay tree is guaranteed to have the globally best possible structure at every moment.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-34"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">34 / 47</div><h1>Working Set Theorem</h1><div class="slide-content">
+<p><strong>Definition:</strong> The Working Set Theorem states that accessing a recently accessed element is inexpensive, with the cost related to the number of distinct elements accessed since its previous access.</p>
+<p>Let:</p><p><strong>tᵢ(x) = number of distinct keys accessed since the previous access to x</strong></p>
+<p>Then the amortized access cost is:</p><p class="formula">O(log(tᵢ(x) + 1))</p>
+<p>For a sequence of m accesses, including the initial structural cost:</p><p class="formula">O(n log n + m + Σᵢ₌₁ᵐ log(tᵢ(xᵢ) + 1))</p>
+<p><strong>Example:</strong></p><p>Consider this access sequence:</p><p><code>10, 20, 30, 10, 40, 20, 10</code></p>
+<p>When 10 is accessed for the second time, only two distinct keys, 20 and 30, have been accessed since its previous access.</p>
+<p>Therefore: <strong>t(10) = 2</strong></p><p>The access is governed by:</p><p class="formula">O(log(2 + 1)) = O(log 3)</p>
+<p><strong>Why is this useful?</strong></p><p>Imagine a frequently used application that repeatedly accesses a small group of records.</p><p>The working set theorem explains why splay trees can perform particularly well in such workloads.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-35"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">35 / 47</div><h1>Sequential Access Theorem</h1><div class="slide-content">
+<p><strong>Definition:</strong> The Sequential Access Theorem states that accessing all n elements of a splay tree in sorted order takes O(n) total time, regardless of the initial tree structure.</p>
+<p>Suppose the keys are:</p><p><code>10, 20, 30, 40, 50, 60</code></p>
+<p>Access them in this order:</p><p><code>10 → 20 → 30 → 40 → 50 → 60</code></p>
+<p>The total cost is:</p><p class="formula">O(n)</p>
+<p>Therefore, the amortized cost per access is:</p><p class="formula">O(1)</p>
+<p><strong>Why is this surprising?</strong></p><p>A conventional BST may require O(n log n) total time to perform n searches in a balanced tree.</p><p>A splay tree can perform a complete sorted traversal through repeated accesses in linear total time.</p>
+<p><strong>Where is this useful?</strong></p><ul><li>Ordered dictionary traversal.</li><li>Range processing.</li><li>Scanning sorted records.</li><li>Sequential data retrieval.</li></ul>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-36"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">36 / 47</div><h1>Dynamic Optimality Conjecture</h1><div class="slide-content">
+<p><strong>Open theoretical problem</strong></p>
+<p><strong>Definition:</strong> The Dynamic Optimality Conjecture proposes that splay trees are within a constant factor of the optimal possible binary search tree algorithm for every access sequence.</p>
+<p>To understand this, imagine two algorithms.</p>
+<p><strong>Algorithm A: Splay Tree</strong></p><p>It sees the next requested key and adjusts the tree using its splaying operations.</p>
+<p><strong>Algorithm B: Optimal Dynamic BST</strong></p><p>It knows the entire future access sequence and can choose the best possible restructuring strategy.</p>
+<p>The conjecture asks:</p><p>Can the online splay tree perform almost as efficiently as this theoretically optimal algorithm?</p>
+<p>Mathematically:</p><p class="formula">Cost_Splay(S) = O(OPT(S))</p>
+<p>Here, OPT(S) represents the minimum cost of serving the access sequence S using a dynamic BST under the standard rotation-cost model.</p>
+<p><strong>Why is this important?</strong></p><p>It would establish that a simple online algorithm can compete with an algorithm that knows the future.</p>
+<p><strong>Current status:</strong> The conjecture remains open. It has not been proven that ordinary splay trees are dynamically optimal.</p>
+<p>Do not confuse this conjecture with the already-proven static optimality, working set and sequential access results.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-37"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">37 / 47</div><h1>Other Important Properties</h1><div class="slide-content">
+<p>The previous theorems are not the only reasons splay trees are interesting.</p>
+<table><tr><th>Property</th><th>What it means</th><th>Main benefit</th></tr>
+<tr><td>Balance Theorem</td><td>O(log n) amortized cost per operation</td><td>General performance guarantee</td></tr>
+<tr><td>Static Optimality</td><td>Performance adapts to access frequencies</td><td>Frequently accessed keys become inexpensive</td></tr>
+<tr><td>Working Set</td><td>Recently accessed keys are inexpensive</td><td>Temporal locality</td></tr>
+<tr><td>Sequential Access</td><td>Sorted traversal takes O(n) total time</td><td>Efficient scanning</td></tr>
+<tr><td>Static Finger</td><td>Access cost relates to distance from a fixed reference key</td><td>Localized access</td></tr>
+<tr><td>Dynamic Finger</td><td>Access cost relates to the difference between consecutive accessed keys</td><td>Nearby keys are inexpensive</td></tr>
+<tr><td>Dynamic Optimality Conjecture</td><td>Splay trees may match the optimal dynamic BST up to a constant factor</td><td>Potentially optimal online BST</td></tr></table>
+<p><strong>A key insight:</strong></p><p>Splay trees do not need to know which keys will be accessed frequently. Their restructuring strategy adapts to the actual access sequence.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-38"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">38 / 47</div><h1>Memory Overhead of Splay Trees</h1><div class="slide-content">
+<p><strong>Definition:</strong> Memory overhead refers to additional memory required to maintain a data structure beyond the information stored in its actual elements.</p>
+<p>Splay trees have an interesting advantage over many balanced search trees.</p>
+<p>A basic splay tree node needs:</p><ul><li>Key.</li><li>Value, if storing key-value pairs.</li><li>Left child pointer.</li><li>Right child pointer.</li></ul>
+<p>A parent pointer is optional depending on the implementation.</p>
+<p>Unlike AVL and Red-Black trees, a standard splay tree does not require stored height, balance-factor or color metadata.</p>
+<table><tr><th>Memory component</th><th>Splay Tree</th><th>AVL Tree</th><th>Red-Black Tree</th></tr>
+<tr><td>Key</td><td>Required</td><td>Required</td><td>Required</td></tr><tr><td>Value</td><td>Optional</td><td>Optional</td><td>Optional</td></tr><tr><td>Left pointer</td><td>Required</td><td>Required</td><td>Required</td></tr><tr><td>Right pointer</td><td>Required</td><td>Required</td><td>Required</td></tr><tr><td>Parent pointer</td><td>Optional</td><td>Optional</td><td>Optional</td></tr><tr><td>Height/balance metadata</td><td>Not required</td><td>Required</td><td>Not required</td></tr><tr><td>Color metadata</td><td>Not required</td><td>Not required</td><td>Required</td></tr></table>
+<p><strong>Why is this useful?</strong></p><p>Splay trees can be memory-efficient when node metadata is a concern.</p><p>However, this does not automatically mean every splay tree implementation uses less memory. Pointer layout, allocator overhead, parent pointers and temporary top-down structures also matter.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-39"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">39 / 47</div><h1>Why Can Find() Modify the Tree?</h1><div class="slide-content">
+<p>This is one of the most important implementation differences.</p>
+<p>In an ordinary BST:</p><pre>Find(x)
+   |
+   v
+Search the tree
+   |
+   v
+Return the result</pre>
+<p>The structure remains unchanged.</p>
+<p>In a splay tree:</p><pre>Find(x)
+   |
+   v
+Search the tree
+   |
+   v
+Splay the accessed node
+   |
+   v
+Update tree structure
+   |
+   v
+Return the result</pre>
+<p><strong>Why does this happen?</strong></p><p>Moving the accessed element to the root is the fundamental operation that enables self-adjustment.</p>
+<p>Consequently, a search is logically a read operation but physically performs writes to the tree structure.</p>
+<p><strong>Important distinction:</strong></p><p>A read-only interface does not necessarily imply read-only internal behavior.</p><p>This has major consequences for multithreaded applications.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-40"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">40 / 47</div><h1>Thread Safety and Concurrency</h1><div class="slide-content">
+<p><strong>Definition:</strong> Thread safety means that multiple threads can access a shared data structure without causing data corruption or violating its invariants.</p>
+<p>Consider two threads:</p><ul><li>Thread A searches for key 20.</li><li>Thread B searches for key 50.</li></ul>
+<p>In a normal immutable search tree, both threads can traverse the structure concurrently if there are no concurrent modifications.</p>
+<p>In a splay tree, both searches may perform rotations.</p>
+<p>These rotations can modify:</p><ul><li>Parent-child relationships.</li><li>Root references.</li><li>Left and right pointers.</li><li>The overall tree structure.</li></ul>
+<figure class="slide-figure compact"><img src="assests/images/Two%20threads%20accessing%20a%20shared%20mutable%20binary%20tree%20with%20synchronization.png" alt="Two threads synchronizing access to a shared resource via a mutex"><figcaption>Synchronizing concurrent thread access to a shared mutable tree via a mutex.</figcaption></figure>
+<p><strong>What can go wrong without synchronization?</strong></p><ol><li>Two threads may rotate overlapping parts of the tree.</li><li>One thread may observe pointers while another thread is changing them.</li><li>The tree may temporarily or permanently violate its structural invariants.</li><li>A search may return an incorrect result or access invalid state.</li></ol>
+<p><strong>How can we solve this?</strong></p>
+<table><tr><th>Strategy</th><th>Explanation</th></tr><tr><td>Global mutex</td><td>Only one thread accesses or modifies the tree at a time</td></tr><tr><td>Read-write lock</td><td>Since even Find modifies the tree, ordinary shared read locks are insufficient for splaying searches</td></tr><tr><td>Per-tree synchronization</td><td>Synchronize all structural operations on the tree</td></tr><tr><td>Concurrent alternative</td><td>Use a data structure designed for concurrent reads and writes</td></tr></table>
+<p><strong>Trade-off:</strong></p><p>A global lock is simple but can reduce parallelism.</p><p>For read-heavy systems, the synchronization cost may eliminate the advantage of splay trees.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-41"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">41 / 47</div><h1>Semi-Splaying</h1><div class="slide-content">
+<p><strong>Definition:</strong> Semi-splaying is a family of modified self-adjusting strategies that use fewer or different restructuring operations than conventional full splaying.</p>
+<p>In conventional splaying:</p><p>The accessed node is moved all the way to the root.</p>
+<p>In semi-splaying variants:</p><p>The algorithm may perform fewer rotations or use a different restructuring schedule.</p>
+<p><strong>Why consider it?</strong></p><p>Full splaying can involve substantial pointer modifications.</p><p>A less aggressive strategy may reduce restructuring work in certain workloads.</p>
+<p>However, there is an important theoretical distinction:</p><p>The amortized bounds of conventional splay trees cannot automatically be transferred to every semi-splaying variant.</p><p>Each variant requires its own analysis.</p>
+<p><strong>Teaching example:</strong></p><ul><li>Full splay: Move the accessed node to the root.</li><li>Semi-splay: Apply a selected subset of restructuring operations.</li></ul>
+<figure class="slide-figure"><img src="assests/images/Semi-splay%20tree%20versus%20full%20splay%20tree%20restructuring%20comparison.png" alt="Comparison between regular Zig-Zig splaying and semi-splay restructuring"><figcaption>Comparison of regular Zig-Zig splaying versus semi-splay restructuring.</figcaption></figure>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-42"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">42 / 47</div><h1>Link-Cut Trees</h1><div class="slide-content">
+<p><strong>Definition:</strong> A Link-Cut Tree is a dynamic tree data structure used to efficiently maintain a forest under operations that connect and disconnect trees and answer path-related queries.</p>
+<p>It was developed by Sleator and Tarjan.</p><p>An important implementation technique is the use of splay trees as auxiliary trees.</p>
+<p><strong>Why do we need Link-Cut Trees?</strong></p><p>Imagine a changing network of connected nodes.</p><p>We may need to:</p><ul><li>Connect two separate trees.</li><li>Disconnect an existing connection.</li><li>Find the path between two vertices.</li><li>Query information associated with a path.</li></ul>
+<p>A conventional static tree representation is inconvenient when the structure changes frequently.</p><p>Link-Cut Trees address this problem.</p>
+<p><strong>How do splay trees help?</strong></p><p>They organize preferred paths into auxiliary splay trees.</p><p>Operations such as <code>access</code>, <code>link</code>, <code>cut</code> and path queries use these auxiliary trees to restructure the represented forest.</p>
+<figure class="slide-figure"><img src="assests/images/Link-Cut%20Tree%20showing%20a%20represented%20forest,%20preferred%20paths%20and%20auxiliary%20splay%20trees..png" alt="Link-Cut Tree showing represented forest, preferred paths, and auxiliary splay trees"><figcaption>Link-Cut Tree representing preferred paths and path-parent edges with auxiliary splay trees.</figcaption></figure>
+<p><strong>Complexity:</strong> Standard Link-Cut Tree operations have O(log n) amortized time under the classical analysis.</p>
+<p><strong>Applications:</strong></p><p>Dynamic connectivity in forests, path queries, dynamic network structures and algorithms involving changing tree relationships.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-43"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">43 / 47</div><h1>Splay Trees vs AVL Trees vs Red-Black Trees</h1><div class="slide-content">
+<p>This is where we connect theoretical knowledge with actual data structure selection.</p>
+<table><tr><th>Parameter</th><th>Splay Tree</th><th>AVL Tree</th><th>Red-Black Tree</th></tr>
+<tr><td>Balancing strategy</td><td>Self-adjusting</td><td>Strict height balancing</td><td>Color-based balancing</td></tr>
+<tr><td>Explicit balance metadata</td><td>No</td><td>Yes</td><td>Yes, color</td></tr>
+<tr><td>Search worst case</td><td>O(n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>Search amortized</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>Insert amortized/worst case</td><td>O(log n) amortized</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>Delete amortized/worst case</td><td>O(log n) amortized</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>Frequent access optimization</td><td>Yes</td><td>No automatic adaptation</td><td>No automatic adaptation</td></tr>
+<tr><td>Individual operation guarantee</td><td>No logarithmic guarantee</td><td>Logarithmic</td><td>Logarithmic</td></tr>
+<tr><td>Read operations modify tree</td><td>Yes, normally</td><td>No</td><td>No</td></tr>
+<tr><td>Concurrency considerations</td><td>Requires synchronization</td><td>Easier for read-heavy workloads</td><td>Easier for read-heavy workloads</td></tr></table>
+<p><strong>Important:</strong> All three have logarithmic asymptotic bounds for their standard operations in their respective guarantees. The difference is whether the bound is worst-case or amortized.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-44"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">44 / 47</div><h1>When Should We Choose Each Tree?</h1><div class="slide-content">
+<p><strong>Choose a Splay Tree when:</strong></p><ul><li>The access pattern has strong temporal locality.</li><li>Frequently accessed keys are likely to be accessed repeatedly.</li><li>You want a self-adjusting structure without maintaining explicit balance metadata.</li><li>You need efficient split and join operations.</li><li>Amortized performance is acceptable.</li></ul>
+<p>Examples: Adaptive dictionaries, certain caches and dynamic tree algorithms.</p>
+<p><strong>Choose an AVL Tree when:</strong></p><ul><li>You require a strict worst-case logarithmic search bound.</li><li>Search performance is particularly important.</li><li>The workload involves many searches and relatively fewer updates.</li><li>You want a tightly height-balanced tree.</li></ul>
+<p><strong>Choose a Red-Black Tree when:</strong></p><ul><li>You need guaranteed logarithmic operation times.</li><li>Insertions and deletions are frequent.</li><li>You need predictable performance for individual operations.</li><li>You want a widely used general-purpose ordered map or set implementation.</li></ul>
+<table><tr><th>Application requirement</th><th>Recommended structure</th></tr><tr><td>Strong temporal locality</td><td>Splay Tree</td></tr><tr><td>Strict worst-case search time</td><td>AVL Tree</td></tr><tr><td>General-purpose ordered map</td><td>Red-Black Tree</td></tr><tr><td>Frequent ordered updates</td><td>Red-Black Tree</td></tr><tr><td>Dynamic tree path operations</td><td>Link-Cut Tree using splay trees</td></tr><tr><td>Read-heavy concurrent access</td><td>A concurrency-friendly alternative</td></tr></table>
+<p><strong>Final lesson:</strong> There is no universally best tree. The correct choice depends on the workload, performance guarantees and implementation constraints.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-45"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">45 / 47</div><h1>Practical Activity: Experiment with a Splay Tree</h1><div class="slide-content">
+<p>Use the following visualization:</p>
+<p><a href="https://www.cs.usfca.edu/~galles/visualization/SplayTree.html" target="_blank">USFCA Splay Tree Visualization Tool</a></p>
+<p><strong>Experiment 1: Observe insertion</strong></p><p>Insert: <code>10, 20, 30, 40, 50</code></p><p>Observe how every inserted element moves to the root.</p>
+<p><strong>Experiment 2: Observe repeated searches</strong></p><p>Insert: <code>10, 20, 30, 40, 50, 60, 70</code></p><p>Then perform: <code>Find(20) → Find(20) → Find(20)</code></p>
+<p>Observe how the first access restructures the tree and subsequent access finds the root directly.</p>
+<p><strong>Experiment 3: Compare Zig, Zig-Zig and Zig-Zag</strong></p><pre>Zig:
+       30
+      /
+     20
+
+Zig-Zig:
+       50
+      /
+     30
+    /
+   20
+
+Zig-Zag:
+       50
+      /
+     20
+       \
+        30</pre>
+<p><strong>Experiment 4: Test the worst case</strong></p><p>Insert sorted keys: <code>10, 20, 30, 40, 50, 60, 70, 80</code></p><p>Now search for the deepest element.</p>
+<p>Discuss:</p><ol><li>Why did the first search take more work?</li><li>How did the tree change?</li><li>Would repeating the same search have the same cost?</li><li>Does this experiment prove the amortized complexity theorem?</li></ol>
+<p>The last question is important: visualization demonstrates the behaviour but does not constitute a mathematical proof.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-46"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">46 / 47</div><h1>Final Summary</h1><div class="slide-content">
+<p>A splay tree is a self-adjusting binary search tree that moves an accessed node to the root.</p>
+<p>Its three fundamental restructuring operations are:</p>
+<table><tr><th>Operation</th><th>Purpose</th></tr><tr><td>Zig</td><td>Single rotation</td></tr><tr><td>Zig-Zig</td><td>Double rotation in the same direction</td></tr><tr><td>Zig-Zag</td><td>Double rotation in opposite directions</td></tr></table>
+<p>Its standard operations include:</p>
+<table><tr><th>Operation</th><th>Amortized complexity</th><th>Worst-case complexity</th></tr>
+<tr><td>Find</td><td>O(log n)</td><td>O(n)</td></tr><tr><td>Insert</td><td>O(log n)</td><td>O(n)</td></tr><tr><td>Delete</td><td>O(log n)</td><td>O(n)</td></tr><tr><td>FindMin</td><td>O(log n)</td><td>O(n)</td></tr><tr><td>FindMax</td><td>O(log n)</td><td>O(n)</td></tr><tr><td>Split</td><td>O(log n)</td><td>O(n)</td></tr><tr><td>Join</td><td>O(log n)</td><td>O(n)</td></tr></table>
+<p><strong>Theoretical guarantees:</strong></p><ul><li>Balance Theorem</li><li>Static Optimality Theorem</li><li>Working Set Theorem</li><li>Sequential Access Theorem</li><li>Static Finger Theorem</li><li>Dynamic Finger Theorem</li></ul>
+<p><strong>Important limitations:</strong></p><ul><li>No guaranteed logarithmic worst-case individual operation.</li><li>Searches mutate the tree.</li><li>Concurrent access requires synchronization.</li><li>Dynamic Optimality remains an open conjecture.</li></ul>
+<p><strong>The central takeaway:</strong></p><p>A splay tree does not attempt to keep the tree perfectly balanced at every moment. Instead, it uses the history of accesses to reorganize itself and achieve efficient performance over sequences of operations.</p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section><section class="slide" id="slide-47"><div class="slide-kicker">SPLAY TREES · M.TECH LECTURE</div><div class="slide-number">47 / 47</div><h1>References and Further Reading</h1><div class="slide-content">
+<p>These are the principal sources for the lecture.</p>
+<p><strong>1. Original research paper</strong></p><p>Daniel D. Sleator and Robert E. Tarjan (1985).</p><p><em>Self-Adjusting Binary Search Trees.</em></p><p>Journal of the ACM, Volume 32, Issue 3, Pages 652–686.</p><p><a href="https://www.cs.cmu.edu/~sleator/papers/self-adjusting.pdf" target="_blank">Read the original research paper</a></p>
+<p><strong>2. MIT OpenCourseWare</strong></p><p><em>Amortized Analysis of Splay Tree Operations.</em></p><p>Useful for understanding the potential function and Access Lemma.</p><p><a href="https://ocw.mit.edu/courses/6-854j-advanced-algorithms-fall-2008/7e92caaf6ae4d0f1106ebf62f77f35e0_lect10_29.pdf" target="_blank">MIT lecture notes</a></p>
+<p><strong>3. Carnegie Mellon University</strong></p><p><em>Some More Notes on Splay Trees.</em></p><p>Useful for understanding the Access Lemma and the Balance Theorem.</p><p><a href="https://www.cs.cmu.edu/afs/cs/academic/class/15451-f14/www/handouts/splay-notes.pdf" target="_blank">CMU lecture notes</a></p>
+<p><strong>4. University of Maryland</strong></p><p><em>Splay Trees.</em></p><p>Useful for understanding the advanced optimality properties.</p><p><a href="https://www.cs.umd.edu/class/fall2019/cmsc420-0201/Lects/slides-08-splay.pdf" target="_blank">University of Maryland lecture slides</a></p>
+<p><strong>5. MIT Advanced Algorithms</strong></p><p>Useful for the working set theorem and dynamic optimality conjecture.</p><p><a href="https://courses.csail.mit.edu/6.854/21/Notes/n03-splay.html" target="_blank">MIT advanced lecture notes</a></p>
+<p><strong>6. Practical visualization</strong></p><p><a href="https://www.cs.usfca.edu/~galles/visualization/SplayTree.html" target="_blank">USFCA Splay Tree Visualization</a></p>
+</div><div class="slide-footer">CSCI 104 · Splay Trees</div></section>
+</main>
+</body>
+</html>
